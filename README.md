@@ -1,21 +1,27 @@
 # EMBERWICK — Labirin Bayangan
 
 Game labirin 3D third-person di browser desktop. Pip si rubah kecil harus
-keluar dari labirin bata krem: ikuti garis putih (jalan yang benar untuk
-menang, 88 langkah), ambil 2 kunci emas + 1 ember key di jalan buntu,
-lalu keluar lewat gerbang utara. Denah 15×15 persis dari gambar referensi.
+mencari jalan keluar dari labirin bata krem berkoridor lebar: gerbang utara
+terkunci, jadi ambil dulu 2 kunci emas + 1 ember key di jalan buntu, dan
+hindari 4 Minotaur penjaga (utara, selatan, barat, timur) yang berpatroli
+dan mengejar bila Pip salah jalan ke wilayah mereka. Tertangkap berarti
+kembali ke gerbang masuk dengan penalti +10 detik. Denah 15×15 persis dari
+gambar referensi, tanpa penanda rute — pemain benar-benar mencari jalan,
+hanya segitiga hijau di atas gerbang keluar sebagai penanda tujuan.
 
 ## Cara main
 
 Buka `game/index.html` di Chrome desktop (tanpa network, semua aset lokal).
 
-- **WASD / tombol panah** — bergerak
-- **Seret mouse** — putar kamera
-- **Shift** — lari
+- **WASD / tombol panah** — bergerak (kamera gaya GTA mengikuti belokan
+  Pip dan selalu kembali ke belakangnya saat maju)
+- **Seret mouse** — orbit kamera sementara
+- **Shift** — lari (lebih cepat dari kejaran Minotaur)
 - **P / Esc** — jeda, **R** — mulai ulang
 
 Timer, langkah (Steps), kunci, dan minimap yang terisi saat dijelajahi
-tampil di HUD. Tanda segitiga hijau melayang menunjuk belokan berikutnya.
+(titik oranye Pip, titik merah Minotaur, tanda hijau gerbang keluar)
+tampil di HUD.
 
 ## Build / serah terima
 

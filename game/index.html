@@ -48,7 +48,7 @@
   <div class="bigtitle">EMBERWICK</div>
   <div class="subtitle">Labirin Bayangan</div>
   <div class="spacer"></div>
-  <div class="howto">Ikuti garis putih, ambil <b>2 kunci + 1 ember key</b>, keluar di gerbang utara &nbsp;•&nbsp; <b>WASD</b> bergerak &nbsp;•&nbsp; <b>Mouse</b> kamera &nbsp;•&nbsp; <b>Shift</b> lari</div>
+  <div class="howto">Gerbang utara <b>terkunci</b>: ambil <b>2 kunci + 1 ember key</b> dulu baru bisa keluar, hindari <b>4 Minotaur</b> &nbsp;•&nbsp; <b>WASD</b> bergerak &nbsp;•&nbsp; <b>Mouse</b> kamera &nbsp;•&nbsp; <b>Shift</b> lari</div>
   <button class="btn" id="btn-start">▶&nbsp; MULAI MAIN</button>
 </div>
 
@@ -80,7 +80,7 @@ const H = [
 "..-.....--.--..","...-----..-..-.",".-..-----.....-","--.-.-.--.--.-.",
 ".--...-..--....","--.--..--.---.-",".-.-.--..-.-...","--..-...-...--.",
 "...-..---......",".--..-.---.--.-","...-..-.---..-.","-------.-------"];
-const N = 15, CELL = 4, WALL_H = 3.3, WALL_T = 0.85;
+const N = 15, CELL = 5.2, WALL_H = 3.3, WALL_T = 0.95;   // koridor lebar lapang
 const START = {x:7, y:14}, GOAL = {x:7, y:0};
 const cellX = c => (c - 7) * CELL;
 const cellZ = r => (r - 7) * CELL;
@@ -118,7 +118,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xbfe6f7);
-scene.fog = new THREE.Fog(0xcdeefb, 70, 165);
+scene.fog = new THREE.Fog(0xcdeefb, 85, 200);
 const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 400);
 function resize(){
   renderer.setSize(innerWidth, innerHeight);
@@ -132,8 +132,8 @@ const sun = new THREE.DirectionalLight(0xfff2d8, 2.1);
 sun.position.set(38, 55, 24);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
-sun.shadow.camera.left = -48; sun.shadow.camera.right = 48;
-sun.shadow.camera.top = 48; sun.shadow.camera.bottom = -48;
+sun.shadow.camera.left = -60; sun.shadow.camera.right = 60;
+sun.shadow.camera.top = 60; sun.shadow.camera.bottom = -60;
 sun.shadow.camera.far = 160; sun.shadow.bias = -0.0006;
 scene.add(sun);
 
@@ -174,7 +174,7 @@ const grassTex = makeTexture(256, (g, s) => {
 
 /* ================= Tanah + dinding ================= */
 const ground = new THREE.Mesh(
-  new THREE.PlaneGeometry(190, 190),
+  new THREE.PlaneGeometry(240, 240),
   new THREE.MeshLambertMaterial({map: grassTex}));
 ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
 scene.add(ground);
@@ -216,9 +216,9 @@ const trunkMat = new THREE.MeshLambertMaterial({color: 0x7a5230});
 const leafMats = [0x3f9440, 0x4da84b, 0x35853a].map(c => new THREE.MeshLambertMaterial({color: c}));
 let tseed = 31; const trnd = () => (tseed = (tseed * 16807) % 2147483647) / 2147483647;
 for (let i = 0; i < 46; i++){
-  const a = trnd() * Math.PI * 2, r = 42 + trnd() * 34;
+  const a = trnd() * Math.PI * 2, r = 54 + trnd() * 40;
   const x = Math.cos(a) * r, z = Math.sin(a) * r;
-  if (Math.abs(x) < 9 && z > 30) continue;              // jalur masuk selatan bebas
+  if (Math.abs(x) < 11 && z > 38) continue;             // jalur masuk selatan bebas
   const h = 2.2 + trnd() * 1.6;
   const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.32, h, 7), trunkMat);
   trunk.position.set(x, h / 2, z); trunk.castShadow = true; scene.add(trunk);
@@ -227,22 +227,6 @@ for (let i = 0; i < 46; i++){
     s.position.set(x + (trnd() - .5) * .8, h + 1 + j * 0.85, z + (trnd() - .5) * .8);
     s.castShadow = true; scene.add(s);
   }
-}
-
-/* ================= Garis putih rute ================= */
-const routeMat = new THREE.MeshBasicMaterial({color: 0xffffff});
-const routePts = [[7, 15.4], ...ROUTE, [7, -1.4]]
-  .map(([x, y]) => new THREE.Vector3(cellX(x), 0.035, cellZ(y)));
-for (let i = 0; i < routePts.length - 1; i++){
-  const a = routePts[i], b = routePts[i + 1];
-  const len = a.distanceTo(b);
-  const seg = new THREE.Mesh(new THREE.PlaneGeometry(0.95, len), routeMat);
-  seg.rotation.x = -Math.PI / 2;
-  seg.rotation.z = Math.atan2(b.x - a.x, b.z - a.z) + Math.PI;
-  seg.position.copy(a).lerp(b, 0.5); seg.receiveShadow = true;
-  scene.add(seg);
-  const joint = new THREE.Mesh(new THREE.CircleGeometry(0.475, 18), routeMat);
-  joint.rotation.x = -Math.PI / 2; joint.position.copy(b); scene.add(joint);
 }
 
 /* Gerbang keluar (utara) + gerbang masuk (selatan) */
@@ -263,11 +247,52 @@ function arch(z, color){
 arch(cellZ(-1) + 1.4, 0xc9852e);        // keluar, emas
 arch(cellZ(15) - 1.4, 0x9a6a38);       // masuk, kayu
 
-/* Tanda segitiga hijau penanda arah */
+/* Pintu gerbang keluar TERKUNCI: dua daun pintu kayu + gembok emas besar.
+   Terbuka bergeser hanya setelah 2 Keys + 1 Ember Key terkumpul. */
+const gateDoor = new THREE.Group();
+gateDoor.position.set(0, 0, cellZ(-1) + 1.4);
+scene.add(gateDoor);
+const gatePanels = [-1, 1].map(s => {
+  const panel = new THREE.Group();
+  const wood = new THREE.MeshLambertMaterial({color: 0x8a5a30});
+  const darkWood = new THREE.MeshLambertMaterial({color: 0x5f3c1c});
+  const slab = new THREE.Mesh(new THREE.BoxGeometry(2.25, 4.3, 0.28), wood);
+  slab.position.set(s * 1.14, 2.15, 0); slab.castShadow = true; panel.add(slab);
+  [0.7, 2.15, 3.6].forEach(y => {
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.34, 0.36), darkWood);
+    bar.position.set(s * 1.14, y, 0); panel.add(bar);
+  });
+  for (let i = 0; i < 4; i++){
+    const stud = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6),
+      new THREE.MeshLambertMaterial({color: 0x3a3a3a}));
+    stud.position.set(s * (0.35 + i * 0.55), 2.15, 0.22); panel.add(stud);
+  }
+  gateDoor.add(panel);
+  return panel;
+});
+const gateLock = new THREE.Group();
+gateLock.position.set(0, 2.3, 0.42);
+gateDoor.add(gateLock);
+{
+  const gold = new THREE.MeshLambertMaterial({color: 0xf2b71e, emissive: 0x7a5200});
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.05, 0.34), gold);
+  body.castShadow = true; gateLock.add(body);
+  const shackle = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.11, 10, 22, Math.PI), gold);
+  shackle.position.y = 0.52; gateLock.add(shackle);
+  const hole = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.4, 12),
+    new THREE.MeshLambertMaterial({color: 0x2c2118}));
+  hole.rotation.x = Math.PI / 2; hole.position.set(0, 0.12, 0.02); gateLock.add(hole);
+  const slot = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.34, 0.4),
+    new THREE.MeshLambertMaterial({color: 0x2c2118}));
+  slot.position.set(0, -0.2, 0.02); gateLock.add(slot);
+}
+
+/* Tanda segitiga hijau HANYA di atas gerbang keluar (penanda jalan keluar) */
 const marker = new THREE.Mesh(
-  new THREE.ConeGeometry(0.68, 1.25, 4),
+  new THREE.ConeGeometry(0.95, 1.7, 4),
   new THREE.MeshLambertMaterial({color: 0x18d84e, emissive: 0x0a7a2c}));
 marker.rotation.x = Math.PI; marker.rotation.y = Math.PI / 4;
+marker.position.set(0, 7.1, cellZ(-1) + 1.4);
 marker.castShadow = true; scene.add(marker);
 
 /* ================= Kunci ================= */
@@ -378,6 +403,124 @@ function buildPip(){
 }
 const pip = buildPip();
 scene.add(pip.group);
+/* Lingkaran oranye di bawah Pip (jelas dari kamera atas) */
+const pipRing = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.78, 28),
+  new THREE.MeshBasicMaterial({color: 0xff7a1a, transparent: true, opacity: 0.85, side: THREE.DoubleSide}));
+pipRing.rotation.x = -Math.PI / 2; pipRing.position.y = 0.05; scene.add(pipRing);
+
+/* ================= Minotaur penjaga (4 ekor, 4 sisi) ================= */
+function buildMinotaur(){
+  const g = new THREE.Group();
+  const hide  = new THREE.MeshLambertMaterial({color: 0x7a4a26});
+  const dark  = new THREE.MeshLambertMaterial({color: 0x4a2c14});
+  const cream = new THREE.MeshLambertMaterial({color: 0xe8d9b8});
+  const gold  = new THREE.MeshLambertMaterial({color: 0xf2b71e, emissive: 0x6a4a00});
+  const red   = new THREE.MeshBasicMaterial({color: 0xff2a1a});
+  const steel = new THREE.MeshLambertMaterial({color: 0xb9c4cc});
+  const add = (geo, mat, x, y, z, parent) => {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x, y, z); m.castShadow = true;
+    (parent || g).add(m); return m;
+  };
+  // kaki banteng + kuku
+  const legs = [-1, 1].map(s => {
+    const pivot = new THREE.Group(); pivot.position.set(s * 0.3, 0.95, 0); g.add(pivot);
+    add(new THREE.CylinderGeometry(0.19, 0.15, 0.8, 10), hide, 0, -0.4, 0, pivot);
+    add(new THREE.BoxGeometry(0.34, 0.18, 0.46), dark, 0, -0.86, 0.07, pivot);
+    return pivot;
+  });
+  // badan besar berotot + sabuk + cawat kulit
+  const torso = add(new THREE.SphereGeometry(0.62, 18, 14), hide, 0, 1.55, 0);
+  torso.scale.set(1.15, 1.25, 0.85);
+  const chest = add(new THREE.SphereGeometry(0.5, 16, 12), cream, 0, 1.5, 0.3);
+  chest.scale.set(0.95, 1.15, 0.55);
+  add(new THREE.CylinderGeometry(0.58, 0.66, 0.34, 14), dark, 0, 1.02, 0);
+  add(new THREE.BoxGeometry(0.5, 0.55, 0.14), dark, 0, 0.78, 0.42);
+  // lengan besar; kanan memegang kapak
+  const arms = [-1, 1].map(s => {
+    const pivot = new THREE.Group(); pivot.position.set(s * 0.72, 1.95, 0); g.add(pivot);
+    const arm = add(new THREE.CylinderGeometry(0.17, 0.2, 0.95, 10), hide, s * 0.1, -0.45, 0, pivot);
+    arm.rotation.z = s * 0.18;
+    add(new THREE.SphereGeometry(0.21, 10, 8), dark, s * 0.19, -0.95, 0, pivot);
+    if (s > 0){
+      const axe = new THREE.Group(); axe.position.set(0.19, -0.95, 0.1); pivot.add(axe);
+      const handle = add(new THREE.CylinderGeometry(0.06, 0.06, 1.5, 8),
+        new THREE.MeshLambertMaterial({color: 0x8a5a30}), 0, 0.35, 0, axe);
+      handle.rotation.z = 0.15;
+      const blade = add(new THREE.CylinderGeometry(0.52, 0.52, 0.09, 18, 1, false, 0, Math.PI),
+        steel, 0.32, 0.95, 0, axe);
+      blade.rotation.z = -0.5; blade.rotation.y = Math.PI / 2;
+    }
+    return pivot;
+  });
+  // kepala banteng
+  const head = new THREE.Group(); head.position.y = 2.5; g.add(head);
+  const skull = add(new THREE.SphereGeometry(0.46, 18, 14), hide, 0, 0, 0, head);
+  skull.scale.set(1.05, 0.95, 1.1);
+  const mane = add(new THREE.SphereGeometry(0.5, 14, 11), dark, 0, 0.14, -0.18, head);
+  mane.scale.set(1.1, 0.85, 0.8);
+  const muzzle = add(new THREE.SphereGeometry(0.3, 14, 11), cream, 0, -0.2, 0.38, head);
+  muzzle.scale.set(1.05, 0.8, 0.9);
+  [-1, 1].forEach(s => {
+    add(new THREE.SphereGeometry(0.055, 8, 6), dark, s * 0.13, -0.16, 0.62, head); // lubang hidung
+    add(new THREE.SphereGeometry(0.075, 10, 8), red, s * 0.24, 0.14, 0.38, head);  // mata merah
+    const ear = add(new THREE.ConeGeometry(0.14, 0.34, 8), hide, s * 0.55, 0.12, 0, head);
+    ear.rotation.z = s * 1.25;
+    // tanduk melengkung: dua segmen kerucut krem
+    const horn1 = add(new THREE.ConeGeometry(0.13, 0.62, 10), cream, s * 0.62, 0.34, 0, head);
+    horn1.rotation.z = -s * 1.05;
+    const horn2 = add(new THREE.ConeGeometry(0.085, 0.55, 10), cream, s * 0.92, 0.62, 0, head);
+    horn2.rotation.z = -s * 0.35;
+  });
+  // cincin hidung emas
+  const noseRing = add(new THREE.TorusGeometry(0.17, 0.04, 8, 20), gold, 0, -0.42, 0.55, head);
+  noseRing.rotation.x = 0.25;
+  // tanda seru merah (muncul saat mengejar)
+  const bang = new THREE.Group(); bang.position.y = 3.55; g.add(bang);
+  add(new THREE.BoxGeometry(0.17, 0.62, 0.17), red, 0, 0.22, 0, bang);
+  add(new THREE.SphereGeometry(0.12, 10, 8), red, 0, -0.28, 0, bang);
+  bang.visible = false;
+  return {group: g, head, arms, legs, bang};
+}
+/* Rumah + ujung patroli tiap sisi: utara, selatan, barat, timur */
+const MINO_DEFS = [
+  {side: 'utara',   home: [12, 1],  patrol: [10, 1]},
+  {side: 'selatan', home: [3, 12],  patrol: [1, 12]},
+  {side: 'barat',   home: [1, 7],   patrol: [1, 9]},
+  {side: 'timur',   home: [13, 7],  patrol: [14, 8]},
+];
+const MINOS = MINO_DEFS.map(d => {
+  const m = buildMinotaur();
+  m.group.position.set(cellX(d.home[0]), 0, cellZ(d.home[1]));
+  scene.add(m.group);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.95, 1.3, 30),
+    new THREE.MeshBasicMaterial({color: 0xff2a1a, transparent: true, opacity: 0.8, side: THREE.DoubleSide}));
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.set(cellX(d.home[0]), 0.05, cellZ(d.home[1]));
+  scene.add(ring);
+  return {...d, ...m, ring, pos: m.group.position.clone(),
+          state: 'patrol', path: [], wp: 0, toPatrol: true,
+          repath: 0, cooldown: 0, phase: Math.random() * 6, frozen: false};
+});
+function bfsPath(from, to){
+  if (from[0] === to[0] && from[1] === to[1]) return [from];
+  const prev = new Map(), key = (x, y) => x + ',' + y;
+  const q = [from]; prev.set(key(from[0], from[1]), null);
+  while (q.length){
+    const [x, y] = q.shift();
+    if (x === to[0] && y === to[1]) break;
+    for (const [nx, ny] of neighbours(x, y))
+      if (!prev.has(key(nx, ny))){ prev.set(key(nx, ny), [x, y]); q.push([nx, ny]); }
+  }
+  if (!prev.has(key(to[0], to[1]))) return [from];
+  const path = []; let u = to;
+  while (u){ path.push(u); u = prev.get(key(u[0], u[1])); }
+  return path.reverse();
+}
+function minoCell(m){
+  return [Math.max(0, Math.min(14, Math.round(m.pos.x / CELL) + 7)),
+          Math.max(0, Math.min(14, Math.round(m.pos.z / CELL) + 7))];
+}
 
 /* Confetti untuk layar menang */
 const confetti = new THREE.Group(); confetti.visible = false; scene.add(confetti);
@@ -387,7 +530,7 @@ const confetti = new THREE.Group(); confetti.visible = false; scene.add(confetti
   for (let i = 0; i < 260; i++){
     const p = new THREE.Mesh(new THREE.PlaneGeometry(0.17, 0.1),
       new THREE.MeshBasicMaterial({color: cols[i % 6], side: THREE.DoubleSide}));
-    p.position.set((crnd() - .5) * 22, crnd() * 10 + 1, -33 + (crnd() - .5) * 9);
+    p.position.set((crnd() - .5) * 26, crnd() * 10 + 1, -42 + (crnd() - .5) * 10);
     p.rotation.set(crnd() * 3, crnd() * 3, crnd() * 3);
     p.userData.spin = 0.6 + crnd() * 1.6;
     confetti.add(p);
@@ -403,6 +546,7 @@ const G = {
   yaw: 0, pitch: 0.62,     // kamera: yaw 0 = melihat ke utara
   time: 0, steps: 0, keys: 0, ember: 0,
   cell: [START.x, 15], explored: new Set(), walkPhase: 0, moving: false,
+  caught: 0, invuln: 0, camFollow: true, gateOpen: 0, gateToastCd: 0,
   shot: new URLSearchParams(location.search).get('shot'),
 };
 pip.group.position.copy(G.pos);
@@ -426,7 +570,15 @@ function syncHud(){
 function resetGame(){
   G.pos.set(cellX(START.x), 0, cellZ(15) - 1);
   G.yaw = 0; G.pitch = 0.62; G.time = 0; G.steps = 0; G.keys = 0; G.ember = 0;
-  G.cell = [START.x, 15]; G.explored = new Set();
+  G.cell = [START.x, 15]; G.explored = new Set(); G.caught = 0; G.invuln = 0;
+  G.gateOpen = 0; G.gateToastCd = 0;
+  MINOS.forEach(m => {
+    m.pos.set(cellX(m.home[0]), 0, cellZ(m.home[1]));
+    m.state = 'patrol'; m.path = []; m.wp = 0; m.toPatrol = true;
+    m.cooldown = 0; m.frozen = false; m.bang.visible = false;
+    m.group.scale.setScalar(1); m.ring.scale.setScalar(1);
+  });
+  pip.group.scale.setScalar(1); pipRing.scale.setScalar(1);
   KEYS.forEach(k => { k.taken = false; k.mesh.visible = true; k.halo.visible = true; });
   confetti.visible = false;
   markExplored(); syncHud(); drawMap();
@@ -437,7 +589,7 @@ function startGame(){
   $('menu').classList.add('hidden'); $('win').classList.add('hidden');
   $('title').classList.remove('hidden');
   marker.visible = true;
-  toast('Ikuti garis putih — jalan yang benar untuk menang.');
+  toast('Cari gerbang utara bertanda hijau — awas 4 Minotaur penjaga!');
 }
 function winGame(){
   G.mode = 'win'; confetti.visible = true;
@@ -500,14 +652,11 @@ function drawMap(){
     const [x, y] = k.split(',').map(Number);
     g.fillRect(x * u, y * u, u, u);
   });
-  // garis putih rute
-  g.strokeStyle = '#ffffff'; g.lineWidth = u * 0.42; g.lineJoin = 'round'; g.lineCap = 'round';
+  // tanda keluar hijau di gerbang utara (tanpa penanda rute)
+  g.fillStyle = '#18d84e';
   g.beginPath();
-  ROUTE.forEach(([x, y], i) => {
-    const px = (x + .5) * u, py = (y + .5) * u;
-    i ? g.lineTo(px, py) : g.moveTo(px, py);
-  });
-  g.stroke();
+  g.moveTo(7.5 * u, 0.55 * u); g.lineTo(7.05 * u, 0.05 * u); g.lineTo(7.95 * u, 0.05 * u);
+  g.closePath(); g.fill();
   // dinding
   g.strokeStyle = '#6d4c26'; g.lineWidth = 2;
   g.beginPath();
@@ -522,6 +671,13 @@ function drawMap(){
     g.fillStyle = k.ember ? '#ff7a1a' : '#ffd21f';
     g.beginPath();
     g.arc((k.cell[0] + .5) * u, (k.cell[1] + .5) * u, 3.4, 0, 7); g.fill();
+  });
+  // Minotaur (titik merah)
+  MINOS.forEach(m => {
+    g.fillStyle = '#ff2a1a'; g.strokeStyle = '#fff'; g.lineWidth = 1.4;
+    g.beginPath();
+    g.arc((m.pos.x / CELL + 7.5) * u, (m.pos.z / CELL + 7.5) * u, 3.8, 0, 7);
+    g.fill(); g.stroke();
   });
   // Pip
   const px = (G.pos.x / CELL + 7.5) * u, py = (G.pos.z / CELL + 7.5) * u;
@@ -548,14 +704,79 @@ function collide(p, r){
       }
     }
   }
-  p.x = Math.max(-34, Math.min(34, p.x));
-  p.z = Math.max(-38, Math.min(38, p.z));
+  p.x = Math.max(-44, Math.min(44, p.x));
+  p.z = Math.max(-49, Math.min(49, p.z));
 }
 function currentCell(){
   return [Math.round(G.pos.x / CELL) + 7, Math.round(G.pos.z / CELL) + 7];
 }
+/* Minotaur: patroli wilayahnya, kejar bila Pip dekat (salah jalan),
+   lepas bila jauh, tertangkap = balik gerbang masuk + penalti 10 detik */
+function updateMinos(dt){
+  if (G.invuln > 0) G.invuln -= dt;
+  const pc = currentCell();
+  for (const m of MINOS){
+    if (m.frozen) continue;
+    if (m.cooldown > 0) m.cooldown -= dt;
+    const mc = minoCell(m);
+    const distCells = bfsPath(mc,
+      [Math.max(0, Math.min(14, pc[0])), Math.max(0, Math.min(14, pc[1]))]).length - 1;
+    const euclid = Math.hypot(G.pos.x - m.pos.x, G.pos.z - m.pos.z);
+    if (m.state === 'patrol' && m.cooldown <= 0 && pc[1] < 15 &&
+        (distCells <= 3 || euclid < 9)){
+      m.state = 'chase'; m.repath = 0;
+      toast('Minotaur ' + m.side + ' mengejar! Lari (Shift)!');
+    } else if (m.state === 'chase' && (distCells > 7 || euclid > 20)){
+      m.state = 'patrol'; m.path = [];
+    }
+    m.bang.visible = m.state === 'chase';
+    // tentukan jalur
+    m.repath -= dt;
+    if (m.state === 'chase' && m.repath <= 0){
+      m.path = bfsPath(mc, [Math.max(0, Math.min(14, pc[0])),
+                            Math.max(0, Math.min(14, pc[1]))]);
+      m.wp = 1; m.repath = 0.35;
+    } else if (m.state === 'patrol' && (!m.path.length || m.wp >= m.path.length)){
+      const dest = m.toPatrol ? m.patrol : m.home;
+      m.path = bfsPath(mc, dest); m.wp = 1; m.toPatrol = !m.toPatrol;
+    }
+    // jalan mengikuti pusat sel jalur
+    const speed = m.state === 'chase' ? 8.1 : 3.2;   // di bawah sprint Pip 10.2
+    let tx, tz;
+    if (m.state === 'chase' && distCells <= 1){ tx = G.pos.x; tz = G.pos.z; }
+    else if (m.wp < m.path.length){
+      tx = cellX(m.path[m.wp][0]); tz = cellZ(m.path[m.wp][1]);
+    }
+    if (tx !== undefined){
+      const dx = tx - m.pos.x, dz = tz - m.pos.z, d = Math.hypot(dx, dz);
+      if (d < 0.3){ if (m.wp < m.path.length) m.wp++; }
+      else {
+        m.pos.x += dx / d * speed * dt;
+        m.pos.z += dz / d * speed * dt;
+        collide(m.pos, 0.55);
+        const target = Math.atan2(dx, dz);
+        let diff = target - m.group.rotation.y;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        m.group.rotation.y += diff * Math.min(1, dt * 8);
+        m.phase += dt * (m.state === 'chase' ? 11 : 6);
+      }
+    }
+    // tertangkap
+    if (G.invuln <= 0 && euclid < 0.95 && G.mode === 'play'){
+      G.caught++; G.time += 10; G.invuln = 2.5;
+      G.pos.set(cellX(START.x), 0, cellZ(15) - 1);
+      G.cell = [START.x, 15]; G.yaw = 0;
+      m.pos.set(cellX(m.home[0]), 0, cellZ(m.home[1]));
+      m.state = 'patrol'; m.path = []; m.cooldown = 3; m.bang.visible = false;
+      toast('Tertangkap Minotaur! Kembali ke gerbang masuk, +10 detik.');
+      markExplored(); drawMap(); syncHud();
+    }
+  }
+}
 function updatePlay(dt){
   G.time += dt;
+  updateMinos(dt);
   let ix = 0, iz = 0;
   if (keysDown.has('w') || keysDown.has('arrowup')) iz += 1;
   if (keysDown.has('s') || keysDown.has('arrowdown')) iz -= 1;
@@ -564,7 +785,7 @@ function updatePlay(dt){
   G.moving = !!(ix || iz);
   if (G.moving){
     const run = keysDown.has('shift');
-    const speed = run ? 8.4 : 5.4;
+    const speed = run ? 10.2 : 6.6;
     const sin = Math.sin(G.yaw), cos = Math.cos(G.yaw);
     // maju = -z diputar yaw; kanan = +x diputar yaw
     let mx = (-sin) * iz + cos * ix;
@@ -578,6 +799,16 @@ function updatePlay(dt){
     while (diff > Math.PI) diff -= Math.PI * 2;
     while (diff < -Math.PI) diff += Math.PI * 2;
     pip.group.rotation.y += diff * Math.min(1, dt * 12);
+    /* Kamera gaya GTA: berputar halus mengikuti arah gerak Pip, selalu
+       kembali ke belakangnya (belok kanan kamera ikut kanan, kiri ikut
+       kiri). Seret mouse mengorbit sementara; lepas + bergerak = kembali. */
+    if (G.camFollow && !dragging && iz > 0){   // mengikuti saat maju
+      const desiredYaw = Math.atan2(-mx, -mz);
+      let ydiff = desiredYaw - G.yaw;
+      while (ydiff > Math.PI) ydiff -= Math.PI * 2;
+      while (ydiff < -Math.PI) ydiff += Math.PI * 2;
+      G.yaw += ydiff * Math.min(1, dt * 1.5);   // putaran halus, tidak liar
+    }
     G.walkPhase += dt * (run ? 13 : 9.5);
     const c = currentCell();
     if (c[0] !== G.cell[0] || c[1] !== G.cell[1]){
@@ -593,39 +824,38 @@ function updatePlay(dt){
       k.taken = true; k.mesh.visible = false; k.halo.visible = false;
       if (k.ember){ G.ember++; toast('Ember Key didapat! 🔥'); }
       else { G.keys++; toast('Kunci emas didapat! (' + G.keys + ' / 2)'); }
+      if (G.keys >= 2 && G.ember >= 1)
+        toast('Semua kunci terkumpul! Gerbang utara terbuka 🔓');
       drawMap();
     }
   });
-  // menang: lewat gerbang utara
-  if (G.pos.z < cellZ(-1) + 0.6 && Math.abs(G.pos.x) < 2.4) winGame();
+  // gerbang utara terkunci sampai 2 Keys + 1 Ember Key lengkap
+  if (G.gateToastCd > 0) G.gateToastCd -= dt;
+  const gateZ = cellZ(-1) + 1.4;
+  if (G.keys < 2 || G.ember < 1){
+    if (G.pos.z < gateZ + 0.85 && Math.abs(G.pos.x) < 2.6){
+      G.pos.z = gateZ + 0.85;
+      if (G.gateToastCd <= 0){
+        G.gateToastCd = 3;
+        toast('Gerbang terkunci! Ambil 2 Keys + 1 Ember Key dulu (' +
+              (G.keys + G.ember) + '/3)');
+      }
+    }
+  } else if (G.pos.z < cellZ(-1) + 0.6 && Math.abs(G.pos.x) < 2.4) winGame();
   syncHud();
 }
 
-/* Penanda hijau di belokan rute berikutnya */
+/* Penanda hijau tetap melayang di atas gerbang keluar */
 function updateMarker(t){
-  const c = currentCell();
-  let idx = routeIndex.get(c[0] + ',' + c[1]);
-  if (idx === undefined){
-    // cari sel rute terdekat
-    let best = 1e9; idx = 0;
-    ROUTE.forEach(([x, y], i) => {
-      const d = (x - c[0]) ** 2 + (y - c[1]) ** 2;
-      if (d < best){ best = d; idx = i; }
-    });
-  }
-  const next = ROUTE[Math.min(ROUTE.length - 1, idx + 2)];
-  const tx = cellX(next[0]), tz = cellZ(next[1]);
-  marker.position.x += (tx - marker.position.x) * 0.08;
-  marker.position.z += (tz - marker.position.z) * 0.08;
-  marker.position.y = 2.55 + Math.sin(t * 2.6) * 0.22;
+  marker.position.set(0, 7.1 + Math.sin(t * 2.6) * 0.25, cellZ(-1) + 1.4);
   marker.rotation.y += 0.02;
 }
 
 /* ================= Kamera ================= */
 function updateCamera(t){
   if (G.shot === '3'){
-    camera.position.set(0, 66, 40);
-    camera.lookAt(0, 0, -2);
+    camera.position.set(0, 86, 52);
+    camera.lookAt(0, 0, -3);
     return;
   }
   if (G.mode === 'menu'){
@@ -639,10 +869,19 @@ function updateCamera(t){
     camera.lookAt(G.pos.x, 1.5, G.pos.z + 3);
     return;
   }
-  const dist = 9.2;
+  let dist = 11;
+  // jangan tembus dinding: pendekkan jarak + naikkan kamera bila terhalang
+  for (let d = dist; d > 4; d -= 1){
+    const tx = G.pos.x + Math.sin(G.yaw) * Math.cos(G.pitch) * d;
+    const tz = G.pos.z + Math.cos(G.yaw) * Math.cos(G.pitch) * d;
+    const blocked = wallBoxes.some(b =>
+      tx > b.minX - 0.4 && tx < b.maxX + 0.4 && tz > b.minZ - 0.4 && tz < b.maxZ + 0.4);
+    if (!blocked){ dist = d; break; }
+    dist = d;
+  }
   const cx = G.pos.x + Math.sin(G.yaw) * Math.cos(G.pitch) * dist;
   const cz = G.pos.z + Math.cos(G.yaw) * Math.cos(G.pitch) * dist;
-  const cy = Math.sin(G.pitch) * dist + 1.2;
+  const cy = Math.sin(G.pitch) * dist + 1.6 + (11 - dist) * 0.35;
   camera.position.set(cx, cy, cz);
   camera.lookAt(
     G.pos.x - Math.sin(G.yaw) * 3.2, 1.1,
@@ -682,6 +921,27 @@ function frame(now){
       p.position.y -= dt * 0.85;
       if (p.position.y < 0.15) p.position.y = 10 + (i % 5);
     });
+  // animasi Minotaur + lingkaran penanda
+  pipRing.position.set(G.pos.x, 0.05, G.pos.z);
+  for (const m of MINOS){
+    const sw = Math.sin(m.phase);
+    m.arms[0].rotation.x = sw * 0.55; m.arms[1].rotation.x = -sw * 0.55;
+    m.legs[0].rotation.x = -sw * 0.6; m.legs[1].rotation.x = sw * 0.6;
+    m.group.position.set(m.pos.x, Math.abs(Math.sin(m.phase)) * 0.07, m.pos.z);
+    m.ring.position.set(m.pos.x, 0.05, m.pos.z);
+    if (m.bang.visible) m.bang.position.y = 3.55 + Math.sin(t * 7) * 0.12;
+  }
+  if (G.mode === 'play' && (frame.mapTick = (frame.mapTick || 0) + dt) > 0.3){
+    frame.mapTick = 0; drawMap();
+  }
+  // animasi pintu gerbang membuka setelah kunci lengkap
+  const gateTarget = (G.keys >= 2 && G.ember >= 1) || G.mode === 'win' ? 1 : 0;
+  G.gateOpen += (gateTarget - G.gateOpen) * Math.min(1, dt * 2.2);
+  gatePanels[0].position.x = -G.gateOpen * 2.15;
+  gatePanels[1].position.x =  G.gateOpen * 2.15;
+  gateLock.visible = G.gateOpen < 0.55;
+  gateLock.position.y = 2.3 - G.gateOpen * 1.7;
+  gateLock.rotation.z = G.gateOpen * 0.7;
   updateMarker(t);
   updateCamera(t);
   renderer.render(scene, camera);
@@ -717,6 +977,11 @@ function setupShot(){
     G.mode = 'play';
     $('menu').classList.add('hidden');
     placeOnRoute(38);
+    // Minotaur barat menghadang di koridor depan, mode kejar + tanda seru
+    const m2 = MINOS[2];
+    m2.pos.set(cellX(5), 0, cellZ(9));
+    m2.group.rotation.y = Math.PI;        // menghadap Pip di utara
+    m2.state = 'chase'; m2.bang.visible = true; m2.frozen = true;
     G.time = 31.6; G.steps = 38; G.keys = 1;
     KEYS[0].taken = true; KEYS[0].mesh.visible = false; KEYS[0].halo.visible = false;
     syncHud(); drawMap();
@@ -725,6 +990,12 @@ function setupShot(){
     $('menu').classList.add('hidden');
     $('title').textContent = 'EMBERWICK — Seluruh Labirin';
     placeOnRoute(44);
+    // perbesar karakter khusus tampilan atas: Pip + 4 Minotaur jelas terlihat
+    pip.group.scale.setScalar(2.6); pipRing.scale.setScalar(2.8);
+    MINOS.forEach(m => {
+      m.frozen = true;
+      m.group.scale.setScalar(2.05); m.ring.scale.setScalar(2.1);
+    });
     G.time = 47.6; G.steps = 44; G.keys = 1;
     syncHud(); drawMap();
   } else if (G.shot === '4'){
@@ -735,18 +1006,12 @@ function setupShot(){
     G.time = 84; G.steps = 88; G.keys = 2; G.ember = 1;
     KEYS.forEach(k => { k.taken = true; k.mesh.visible = false; k.halo.visible = false; });
     for (let j = 0; j < ROUTE.length; j++) G.explored.add(ROUTE[j][0] + ',' + ROUTE[j][1]);
+    G.gateOpen = 1;
     syncHud(); drawMap(); winGame();
   } else {
     G.mode = 'menu';
     G.pos.set(0, 0, cellZ(15) + 2.6);
     pip.group.rotation.y = 0.32;
-  }
-  marker.position.set(cellX(ROUTE[2][0]), 2.6, cellZ(ROUTE[2][1]));
-  if (G.shot === '2' || G.shot === '3'){
-    const c = currentCell();
-    const idx = routeIndex.get(c[0] + ',' + c[1]) || 0;
-    const n = ROUTE[Math.min(ROUTE.length - 1, idx + 2)];
-    marker.position.set(cellX(n[0]), 2.6, cellZ(n[1]));
   }
 }
 setupShot();
@@ -754,7 +1019,8 @@ requestAnimationFrame(frame);
 
 window.__ember = {
   get state(){ return {mode: G.mode, time: G.time, steps: G.steps,
-    keys: G.keys, ember: G.ember, cell: currentCell(),
+    keys: G.keys, ember: G.ember, cell: currentCell(), caught: G.caught,
+    minos: MINOS.map(m => ({side: m.side, state: m.state, cell: minoCell(m)})),
     pos: [G.pos.x, G.pos.z], routeCells: ROUTE.length}; },
   start: startGame,
   placeOnRoute,
@@ -766,10 +1032,12 @@ window.__ember = {
   gotoExit(){ G.pos.set(0, 0, cellZ(0)); G.cell = [7, 0]; },
 };
 
-/* Self-test (?selftest=1): jalan rute putih penuh, ambil 3 kunci, menang.
-   Hasil JSON ditulis ke document.title + body dataset untuk headless check. */
+/* Self-test (?selftest=1): jalan rute solusi internal penuh (tanpa garis
+   visual), tes kejar+tertangkap Minotaur, ambil 3 kunci, menang. */
 if (new URLSearchParams(location.search).get('selftest')){
   startGame();
+  G.camFollow = false;                    // kemudi rute pakai yaw langsung
+  MINOS.forEach(m => m.frozen = true);   // rute diuji tanpa gangguan dulu
   const steerTo = (tx, tz, maxSteps) => {
     for (let i = 0; i < maxSteps; i++){
       const dx = tx - G.pos.x, dz = tz - G.pos.z;
@@ -784,12 +1052,46 @@ if (new URLSearchParams(location.search).get('selftest')){
   let ok = true;
   for (const [x, y] of ROUTE) ok = steerTo(cellX(x), cellZ(y), 400) && ok;
   const routeSteps = G.steps, routeTime = G.time;
+  // tes Minotaur: Pip diam 2 sel dari Minotaur barat -> dikejar -> tertangkap
+  const wm = MINOS[2];
+  wm.frozen = false; wm.pos.set(cellX(1), 0, cellZ(7)); wm.state = 'patrol'; wm.path = [];
+  G.pos.set(cellX(1), 0, cellZ(9)); G.cell = [1, 9]; G.invuln = 0;
+  keysDown.clear();
+  const timeBeforeCatch = G.time;
+  let chaseSeen = false;
+  for (let i = 0; i < 900 && G.caught === 0; i++){
+    updatePlay(1 / 30);
+    if (wm.state === 'chase') chaseSeen = true;
+  }
+  const minoTest = {chaseSeen, caught: G.caught,
+    penalty: Math.round(G.time - timeBeforeCatch),
+    respawnCell: currentCell()};
+  MINOS.forEach(m => m.frozen = true);
+  // tes kamera GTA: belok kanan (D) yaw turun, belok kiri (A) yaw naik lagi
+  G.camFollow = true; G.invuln = 99;
+  G.pos.set(0, 0, cellZ(15) + 9); G.yaw = 0; pip.group.rotation.y = Math.PI;
+  const yawStart = G.yaw;
+  keysDown.clear(); keysDown.add('w'); keysDown.add('d');
+  for (let i = 0; i < 50; i++) updatePlay(1 / 30);
+  const yawAfterRight = Math.round(G.yaw * 100) / 100;
+  keysDown.clear(); keysDown.add('w'); keysDown.add('a');
+  for (let i = 0; i < 50; i++) updatePlay(1 / 30);
+  const yawAfterLeft = Math.round(G.yaw * 100) / 100;
+  const camTest = {yawStart, yawAfterRight, yawAfterLeft,
+    followsRight: yawAfterRight < -0.8, followsLeft: yawAfterLeft > yawAfterRight + 0.8};
+  G.camFollow = false; keysDown.clear();
+  // tes gerbang terkunci: kunci 0, dorong ke utara -> tidak bisa menang
+  G.pos.set(0, 0, cellZ(0)); G.cell = [7, 0];
+  steerTo(0, cellZ(-1) - 2, 200);
+  const gateTest = {lockedMode: G.mode, lockedZ: Math.round(G.pos.z * 10) / 10,
+    blockedBeforeWin: G.mode !== 'win'};
   KEYS.forEach((k, i) => { window.__ember.collectKey(i); updatePlay(1 / 30); });
   const keysGot = G.keys, emberGot = G.ember;
   G.pos.set(0, 0, cellZ(0)); G.cell = [7, 0];
   steerTo(0, cellZ(-1) - 2, 400);
   const result = {ok, mode: G.mode, routeCells: ROUTE.length,
     routeSteps, routeTime: Math.round(routeTime), keysGot, emberGot,
+    minoTest, camTest, gateTest, cellSize: CELL,
     finalSteps: G.steps, explored: G.explored.size};
   document.title = 'SELFTEST ' + JSON.stringify(result);
   document.body.dataset.selftest = JSON.stringify(result);
